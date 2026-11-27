@@ -1,0 +1,519 @@
+/* Load after the Antigravity and AGY Claude Style stylesheets. */
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"]) {
+  --ag-font-serif: "Anthropic Serif Web", "Anthropic Serif Web Text", "AnthropicSerifWebText", "Anthropic Serif", Georgia, "Songti SC", serif;
+  --ag-font-mono: "JetBrains Mono", "SF Mono", Menlo, Monaco, Consolas, monospace;
+  --ag-codex-col-max: 760px;
+
+  --ag-codex-scheme: light;
+  --ag-qr-5h: #C96442;
+  --ag-qr-weekly: #B87D3B;
+  --ag-qr-warn: #C97A16;
+  --ag-qr-danger: #B84238;
+  --ag-codex-canvas: #FAF9F5;
+  --ag-codex-sidebar: #F0EEE6;
+  --ag-codex-selected: #E8E4DA;
+  --ag-codex-card: #FFFFFF;
+  --ag-codex-composer: #F5F2EA;
+  --ag-codex-border: #E8E6DC;
+  --ag-codex-card-border: #DDD9CC;
+  --ag-codex-foreground: #141413;
+  --ag-codex-prose: #141413;
+  --ag-codex-secondary: #5E5D59;
+  --ag-codex-muted: #8E8B82;
+  --ag-codex-accent: #D97757;
+  --ag-codex-accent-hover: #C46343;
+  --ag-codex-bubble: #EFECE3;
+  --ag-codex-code: #F4F2EA;
+  --ag-codex-turn-delta-mid: #89521C;
+  --ag-codex-turn-delta-high: #9E3C31;
+  --ag-codex-heat-empty: #E8E4DA;
+  --ag-codex-heat-1: #F3CFC2;
+  --ag-codex-heat-2: #E49A80;
+  --ag-codex-heat-3: #D97757;
+  --ag-codex-heat-5: #B55535;
+}
+
+/* Explicit overlay mode takes priority. Otherwise follow the host body, then html. */
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"]):is(
+  [data-ag-cs-theme="dark"],
+  :not([data-ag-cs-theme="light"]):has(> body[data-ag-cs-theme="dark"]),
+  :not([data-ag-cs-theme="light"]):not(:has(> body:is([data-ag-cs-theme="light"], [data-theme="light"], [data-agy-theme*="light" i], .theme-light, .light-theme, .light))):is(
+    :has(> body:is([data-theme="dark"], [data-agy-theme*="dark" i], .theme-dark, .dark-theme, .dark)),
+    :not([data-theme="light"], .theme-light, .light-theme, .light):is([data-theme="dark"], .theme-dark, .dark-theme, .dark)
+  )
+) {
+  --ag-codex-scheme: dark;
+  --ag-qr-5h: #D97757;
+  --ag-qr-weekly: #E0A96D;
+  --ag-qr-warn: #E5A93C;
+  --ag-qr-danger: #D96055;
+  --ag-codex-canvas: #262624;
+  --ag-codex-sidebar: #1F1E1B;
+  --ag-codex-selected: #2E2D29;
+  --ag-codex-card: #30302E;
+  --ag-codex-composer: #30302E;
+  --ag-codex-border: #3D3D3A;
+  --ag-codex-card-border: #4A4945;
+  --ag-codex-foreground: #FAF9F5;
+  --ag-codex-prose: #ECE9E0;
+  --ag-codex-secondary: #A8A49B;
+  --ag-codex-muted: #7E7B73;
+  --ag-codex-accent-hover: #E38A6C;
+  --ag-codex-bubble: #34332F;
+  --ag-codex-code: #1C1C1A;
+  --ag-codex-turn-delta-mid: #E9B47C;
+  --ag-codex-turn-delta-high: #F0A294;
+  --ag-codex-heat-empty: #383734;
+  --ag-codex-heat-1: #633C30;
+  --ag-codex-heat-2: #8F4F3A;
+  --ag-codex-heat-3: #C46748;
+  --ag-codex-heat-5: #E38566;
+}
+
+/* Publish host and plugin tokens on both roots to cover body-level theme rules. */
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"]),
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"]) > body {
+  color-scheme: var(--ag-codex-scheme) !important;
+  font-family: var(--ag-font-serif) !important;
+  --font-sans: var(--ag-font-serif) !important;
+  --font-mono: var(--ag-font-mono) !important;
+  --background: var(--ag-codex-canvas) !important;
+  --content: var(--ag-codex-canvas) !important;
+  --shell: var(--ag-codex-canvas) !important;
+  --body-background: var(--ag-codex-canvas) !important;
+  --foreground: var(--ag-codex-foreground) !important;
+  --sidebar: var(--ag-codex-sidebar) !important;
+  --sidebar-secondary: var(--ag-codex-selected) !important;
+  --sidebar-muted: var(--ag-codex-selected) !important;
+  --card: var(--ag-codex-card) !important;
+  --border: var(--ag-codex-border) !important;
+  --card-border: var(--ag-codex-card-border) !important;
+  --glass: var(--card) !important;
+  --glass-border: var(--card-border) !important;
+  --secondary: var(--sidebar) !important;
+  --secondary-foreground: var(--ag-codex-secondary) !important;
+  --muted: var(--sidebar) !important;
+  --muted-foreground: var(--ag-codex-muted) !important;
+  --placeholder: var(--muted-foreground) !important;
+  --primary: var(--ag-codex-accent) !important;
+  --primary-foreground: #141413 !important;
+  --link: color-mix(in srgb, var(--ag-codex-accent-hover) 72%, var(--foreground)) !important;
+  --code-foreground: var(--ag-codex-prose) !important;
+  --home-glow: transparent !important;
+  --glass-highlight: transparent !important;
+  --onyx-frame: var(--sidebar) !important;
+  --onyx-well: var(--background) !important;
+  --onyx-raised: var(--card) !important;
+  --onyx-selected: var(--sidebar-secondary) !important;
+  --onyx-key: var(--card-border) !important;
+  --fg-cursor: var(--primary) !important;
+  --ag-accent-fill: var(--primary) !important;
+  --ag-accent-fill-hover: var(--ag-codex-accent-hover) !important;
+  --focus-ring-color: var(--ag-cs-focus-ring) !important;
+  --focus-ring-offset-color: var(--background) !important;
+  --bg-selection: color-mix(in srgb, var(--primary) 25%, transparent) !important;
+
+  --ag-cs-col-max: var(--ag-codex-col-max) !important;
+  --ag-cs-canvas: var(--background);
+  --ag-cs-sidebar: var(--sidebar);
+  --ag-cs-composer-bg: var(--ag-codex-composer);
+  --ag-cs-panel-bg: var(--card);
+  --ag-cs-tile-bg: var(--ag-codex-composer);
+  --ag-cs-tile-border: var(--ag-codex-card-border);
+  --ag-cs-pill-bg: var(--ag-codex-composer);
+  --ag-cs-pill-border: var(--ag-codex-border);
+  --ag-cs-tab-active: var(--ag-codex-selected);
+  --ag-cs-bubble: var(--ag-codex-bubble);
+  --ag-user-bubble: var(--ag-codex-bubble);
+  --ag-cs-border-1: var(--ag-codex-border);
+  --ag-cs-border-2: var(--ag-codex-card-border);
+  --ag-cs-hover-wash: color-mix(in srgb, var(--foreground) 5%, transparent);
+  --ag-cs-focus-ring: color-mix(in srgb, var(--primary) 65%, transparent);
+  --ag-cs-focus-halo: color-mix(in srgb, var(--primary) 12%, transparent);
+  --ag-cs-composer-shadow: 0 2px 8px rgb(35 26 20 / 10%);
+  --ag-cs-accent: var(--primary);
+  --ag-cs-accent-hover: var(--ag-codex-accent-hover);
+  --ag-cs-data-ink: var(--ag-codex-heat-5);
+  --ag-cs-heat-empty: var(--ag-codex-heat-empty);
+  --ag-cs-heat-1: var(--ag-codex-heat-1);
+  --ag-cs-heat-2: var(--ag-codex-heat-2);
+  --ag-cs-heat-3: var(--ag-codex-heat-3);
+  --ag-cs-heat-4: color-mix(in srgb, var(--ag-codex-heat-3), var(--ag-codex-heat-5));
+  --ag-cs-heat-5: var(--ag-codex-heat-5);
+  --ag-cs-ripple-ink: var(--muted-foreground);
+  --ag-cs-ripple-wave: var(--ag-cs-accent);
+  --ag-cs-effort-low: var(--ag-cs-heat-2);
+  --ag-cs-effort-med: var(--ag-cs-accent);
+  --ag-cs-effort-high: var(--ag-cs-accent-hover);
+  --ag-cs-effort-xhigh: var(--ag-cs-heat-5);
+  --ag-cs-tip-bg: var(--foreground);
+  --ag-cs-tip-fg: var(--background);
+  --ag-cs-scroll: color-mix(in srgb, var(--foreground) 18%, transparent);
+  --ag-cs-scroll-hover: color-mix(in srgb, var(--foreground) 34%, transparent);
+  --ag-cs-data-0: var(--ag-cs-data-ink) !important;
+  --ag-cs-data-1: #BD743C !important;
+  --ag-cs-data-2: #9A8252 !important;
+  --ag-cs-data-3: #9D644F !important;
+  --ag-cs-data-4: #B3987D !important;
+  --ag-cs-data-5: #A35C61 !important;
+  --ag-cs-data-6: #B48B42 !important;
+  --ag-cs-data-7: #884E42 !important;
+  --ag-cs-data-8: #897C63 !important;
+  --ag-cs-data-9: #A29383 !important;
+}
+
+/* Apply the text stack throughout the interface while preserving icon fonts. */
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  *:not(:where(
+    :is(svg, .codicon, [class*="codicon"], .iconfont, [class*="iconfont"],
+      .material-icons, [class*="material-icons-"], [class*="material-symbols-"],
+      .fa, .fas, .far, .fab, [class*="fa-"], [data-icon]) *,
+    svg, .codicon, [class*="codicon"], .iconfont, [class*="iconfont"],
+    .material-icons, [class*="material-icons-"], [class*="material-symbols-"],
+    .fa, .fas, .far, .fab, [class*="fa-"], [data-icon]
+  )) {
+  font-family: var(--ag-font-serif) !important;
+}
+
+/* Shell, navigation and controls */
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  :is(.agy-shell, .agy-sheet:has(.agy-home)) {
+  background: var(--ag-cs-canvas) !important;
+}
+
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  :is([data-testid="conversation-row-sidebar"], .agy-sidebar-row)[data-selected="true"] {
+  --row-bg: var(--ag-codex-selected) !important;
+  --sidebar-muted: var(--ag-codex-selected) !important;
+  background: var(--ag-codex-selected) !important;
+  box-shadow: none !important;
+}
+
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"]):not([data-ag-cs-composer="off"])
+  .surface-composer-card > div.relative.w-full {
+  background-color: var(--ag-cs-composer-bg) !important;
+  border: 1px solid var(--ag-cs-border-2) !important;
+  border-radius: 14px !important;
+}
+
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"]):not([data-ag-cs-composer="off"])
+  .surface-composer-card:focus-within > div.relative.w-full {
+  border-color: var(--ag-cs-focus-ring) !important;
+}
+
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  [data-testid="planner-response-text"] a:hover {
+  color: var(--ag-cs-accent-hover) !important;
+}
+
+/* Conversation */
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  [data-testid="conversation-view"] [data-testid="autoscroll-viewport"] > div.mx-auto.w-full {
+  box-sizing: border-box;
+  width: 100% !important;
+  max-width: var(--ag-codex-col-max, 760px) !important;
+  margin-inline: auto !important;
+  padding-inline: clamp(8px, 3vw, 24px);
+}
+
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  :is([data-testid="user-message-bubble"], [data-testid="planner-response-text"]) {
+  font-size: 16px !important;
+  line-height: 1.65 !important;
+  color: var(--ag-codex-prose) !important;
+  -webkit-font-smoothing: antialiased;
+  overflow-wrap: anywhere;
+}
+
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  :is([data-testid="user-message-bubble"], [data-testid="planner-response-text"]) :is(p, ul, ol, li, blockquote, h1, h2, h3, h4, h5, h6) {
+  line-height: inherit !important;
+}
+
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  [data-testid="user-input-step"] {
+  margin-block: 16px !important;
+}
+
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  :is([data-testid="user-message-bubble"], .agy-user-bubble) {
+  background: var(--ag-cs-bubble) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: 14px !important;
+  padding: 10px 15px !important;
+}
+
+/* Clear the host bubble frame and avoid double padding in nested bubbles. */
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  :is(.agy-user-bubble-frame, .bg-card-border.p-px):has(> [data-testid="user-message-bubble"]) {
+  background: transparent !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+}
+
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  .agy-user-bubble [data-testid="user-message-bubble"] {
+  background: transparent !important;
+  padding: 0 !important;
+}
+
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  [data-testid="planner-response-text"] {
+  width: 100%;
+  min-width: 0;
+  margin-block: 16px !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  [data-testid="planner-response-text"] :is(p, ul, ol, blockquote, pre) {
+  margin-block: 0 8px;
+}
+
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  [data-testid="planner-response-text"] :is(h1, h2, h3, h4, h5, h6) {
+  margin-block: 16px 8px;
+  font-weight: 650;
+}
+
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  [data-testid="planner-response-text"] :is(ul, ol) {
+  padding-inline-start: 24px;
+}
+
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  [data-testid="planner-response-text"] blockquote {
+  padding-inline-start: 16px;
+  border-inline-start: 2px solid var(--ag-cs-border-2);
+  color: var(--secondary-foreground);
+}
+
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  [data-testid="planner-response-text"] hr {
+  margin-block: 24px;
+  border: 0;
+  border-block-start: 1px solid var(--ag-cs-border-2);
+}
+
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  :is([data-testid="worked-for-collapsible"], [data-testid="thinking-collapsible-trigger"], [data-testid="tool-group-collapsible"]) {
+  min-height: 24px !important;
+  padding: 4px 8px !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  font-size: 12px !important;
+  line-height: 16px !important;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--secondary-foreground) 65%, var(--muted-foreground)) !important;
+  background: transparent !important;
+}
+
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  :is([data-testid="worked-for-collapsible"], [data-testid="thinking-collapsible-trigger"], [data-testid="tool-group-collapsible"]):is(:hover, :focus-visible) {
+  background: var(--ag-cs-hover-wash) !important;
+  color: var(--secondary-foreground) !important;
+}
+
+/* Code and Diff. Retain Monaco's own scrolling and diff decorations. */
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  :is(:is(pre, code, kbd, samp, .code-block, .code-line, .monaco-diff-editor .view-lines,
+      .monaco-diff-editor .view-line, [data-testid="code-gutter-diff"],
+      [data-testid="conversation-view"] .font-mono:has([data-testid="code-gutter-diff"])),
+    :is(pre, code, kbd, samp, .code-block, .code-line, .monaco-diff-editor .view-lines,
+      .monaco-diff-editor .view-line, [data-testid="code-gutter-diff"],
+      [data-testid="conversation-view"] .font-mono:has([data-testid="code-gutter-diff"])) *):not(:where(
+    :is(svg, .codicon, [class*="codicon"], .iconfont, [class*="iconfont"],
+      .material-icons, [class*="material-icons-"], [class*="material-symbols-"],
+      .fa, .fas, .far, .fab, [class*="fa-"], [data-icon]) *,
+    svg, .codicon, [class*="codicon"], .iconfont, [class*="iconfont"],
+    .material-icons, [class*="material-icons-"], [class*="material-symbols-"],
+    .fa, .fas, .far, .fab, [class*="fa-"], [data-icon]
+  )) {
+  font-family: var(--ag-font-mono) !important;
+}
+
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  [data-testid="conversation-view"] :is(
+    pre, .monaco-diff-editor, [data-testid="image-diff-view"],
+    div.whitespace-pre-wrap:has(> div > .code-block, > .font-mono [data-testid="code-gutter-diff"])
+  ) {
+  border: 1px solid var(--ag-cs-border-2) !important;
+  border-radius: 10px !important;
+  background-color: var(--ag-codex-code) !important;
+}
+
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  [data-testid="conversation-view"] pre {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-wrap: normal;
+  padding: 8px 16px;
+}
+
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  [data-testid="conversation-view"] :is(
+    div.whitespace-pre-wrap:has(> div > .code-block) > div.rounded-t.border-b,
+    div.sticky:has(> div > [data-testid="file-diff-accordion-toggle"]) > div
+  ) {
+  background: var(--ag-cs-composer-bg) !important;
+  border-block-end: 1px solid var(--ag-cs-border-2) !important;
+  border-radius: 9px 9px 0 0;
+  padding: 8px 16px;
+  color: var(--secondary-foreground) !important;
+}
+
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  [data-testid="conversation-view"] .monaco-diff-editor :is(.monaco-editor-background, .margin) {
+  background-color: var(--ag-codex-code) !important;
+}
+
+/* Per-turn token badges. The runtime handles visibility and click behavior. */
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  .ag-cs-turn-bar {
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  flex-wrap: wrap;
+  background: var(--ag-cs-pill-bg);
+  border: 1px solid var(--ag-cs-border-2);
+  color: var(--secondary-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  .ag-cs-turn-bar:hover {
+  background: var(--sidebar-secondary);
+  border-color: color-mix(in srgb, var(--ag-cs-accent) 42%, var(--ag-cs-border-2));
+}
+
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  .ag-cs-turn-bar :is(.ag-cs-tb-idx, .ag-cs-tb-item.is-think, .ag-cs-tb-sub) {
+  color: var(--link);
+}
+
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  .ag-cs-turn-bar :is(.ag-cs-tb-model, .ag-cs-tb-item strong) {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  .ag-cs-turn-bar .ag-cs-tb-model {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  .ag-cs-turn-bar .ag-cs-tb-sep {
+  color: var(--muted-foreground);
+  opacity: 1;
+}
+
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  .ag-cs-turn-bar :is(.ag-cs-tb-idx, .ag-cs-tb-item, .ag-cs-tb-sub, .ag-cs-tb-delta) {
+  white-space: nowrap;
+}
+
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  .ag-cs-turn-bar .ag-cs-tb-delta {
+  --ag-codex-turn-delta-ink: var(--link);
+  background: color-mix(in srgb, var(--ag-codex-turn-delta-ink) 13%, transparent);
+  color: var(--ag-codex-turn-delta-ink);
+}
+
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  .ag-cs-turn-bar .ag-cs-tb-delta.is-mid {
+  --ag-codex-turn-delta-ink: var(--ag-codex-turn-delta-mid);
+}
+
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  .ag-cs-turn-bar .ag-cs-tb-delta.is-high {
+  --ag-codex-turn-delta-ink: var(--ag-codex-turn-delta-high);
+}
+
+/* Studio dashboard, with hooks for the usage widget and quota dock. */
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  :is(.ag-cs-home-panel, .ag-cs-usage, .ag-qr-dock) {
+  background: var(--ag-cs-panel-bg) !important;
+  border-color: var(--ag-cs-border-1) !important;
+  color: var(--foreground) !important;
+  accent-color: var(--ag-cs-accent);
+}
+
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  :is(.ag-cs-home-stat, .ag-cs-usage-card) {
+  background: var(--ag-cs-tile-bg) !important;
+  border: 1px solid var(--ag-cs-tile-border) !important;
+  color: var(--foreground) !important;
+}
+
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  :is(.ag-cs-home-heat-cell, .ag-cs-usage-heat-cell) {
+  background: var(--ag-cs-current-heat, var(--ag-cs-heat-empty)) !important;
+}
+
+:is(.ag-cs-home-heat-cell, .ag-cs-usage-heat-cell)[data-level="1"] { --ag-cs-current-heat: var(--ag-cs-heat-1); }
+:is(.ag-cs-home-heat-cell, .ag-cs-usage-heat-cell)[data-level="2"] { --ag-cs-current-heat: var(--ag-cs-heat-2); }
+:is(.ag-cs-home-heat-cell, .ag-cs-usage-heat-cell)[data-level="3"] { --ag-cs-current-heat: var(--ag-cs-heat-3); }
+:is(.ag-cs-home-heat-cell, .ag-cs-usage-heat-cell)[data-level="4"] { --ag-cs-current-heat: var(--ag-cs-heat-4); }
+:is(.ag-cs-home-heat-cell, .ag-cs-usage-heat-cell)[data-level="5"] { --ag-cs-current-heat: var(--ag-cs-heat-5); }
+
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  .ag-cs-crab .ag-cs-crab-strip::after {
+  background-color: var(--ag-cs-data-ink) !important;
+}
+
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  .ag-cs-effort-popover {
+  --ag-cs-effort-ink: var(--ag-cs-accent) !important;
+  --ag-cs-effort-groove: var(--ag-cs-heat-empty) !important;
+  --ag-cs-effort-tick: var(--muted-foreground) !important;
+  --ag-cs-codex-accent: var(--ag-cs-accent) !important;
+  background: var(--ag-cs-panel-bg) !important;
+  color: var(--foreground) !important;
+  border-color: var(--ag-cs-border-2) !important;
+  box-shadow: 0 4px 16px rgb(35 26 20 / 20%) !important;
+}
+
+html[data-ag-cs-style][data-ag-cs-effort-accent="off"]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  .ag-cs-effort-popover[data-effort-style="claude"] {
+  --ag-cs-effort-ink: var(--foreground) !important;
+}
+
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  :is(.ag-cs-effort-knob, .ag-cs-codex-knob, .ag-cs-perf-thumb) {
+  background: var(--ag-cs-composer-bg) !important;
+  border: 1px solid var(--ag-cs-data-ink) !important;
+  box-shadow: 0 1px 4px rgb(35 26 20 / 20%) !important;
+}
+
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  .ag-cs-effort-tick.is-reached {
+  background: var(--ag-cs-effort-ink) !important;
+}
+
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  .ag-cs-codex-track {
+  background: var(--ag-cs-heat-empty) !important;
+  box-shadow: none !important;
+}
+
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  :is(.ag-cs-codex-fill, .ag-cs-codex-energy, .ag-cs-perf-bar) {
+  background: linear-gradient(90deg, var(--ag-cs-heat-2), var(--ag-cs-heat-5)) !important;
+}
+
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  :is(.ag-cs-codex-value, .ag-cs-perf-meta, .ag-cs-perf-tick.is-active .ag-cs-perf-tick-model, .ag-cs-perf-tick.is-active .ag-cs-perf-tick-effort) {
+  color: var(--ag-cs-data-ink) !important;
+  text-shadow: none !important;
+}
+
+html[data-ag-cs-style]:is(:not([data-ag-cs-palette]), [data-ag-cs-palette=""], [data-ag-cs-palette="default"], [data-ag-cs-palette="claude-desktop"])
+  :is(.ag-cs-perf-kicker, .ag-cs-perf-tick, .ag-cs-perf-status) {
+  color: var(--secondary-foreground) !important;
+  text-shadow: none !important;
+}

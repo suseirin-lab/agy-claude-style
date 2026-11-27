@@ -1,17 +1,15 @@
 {
-  "name": "agy-claude-style",
-  "version": "2.1.0",
-  "description": "AGY Claude Style — Claude Code / dsh-claude-style studio UI theme, interactive ASCII ripple field, usage dashboard, compact composer, and pixel crab mascot for Google Antigravity.",
+  "name": "agy-claude-codex-studio",
   "private": true,
+  "type": "module",
   "scripts": {
-    "test": "node --test test/*.test.mjs",
-    "launch": "node inject.js --launch",
-    "relaunch": "node inject.js --launch --relaunch",
-    "managed": "node inject.js --managed",
-    "inject": "node inject.js",
-    "watch": "node inject.js --watch",
-    "remove": "node remove.js",
-    "build:installer": "node scripts/build-installer.mjs",
-    "build:macos": "node scripts/build-macos.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "start:file-opener": "node src/file-opener-server.mjs",
+    "start": "node src/studio-launcher.mjs --launch",
+    "attach": "node src/studio-launcher.mjs --attach",
+    "restore": "node src/studio-launcher.mjs --restore"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }
