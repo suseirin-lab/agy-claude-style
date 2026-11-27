@@ -15,6 +15,7 @@
     renderedLinkSelector,
     ...fileAttributes.map((name) => `[${name}^="file://" i]`),
   ].join(', ');
+  const fileManager = /^Win/i.test(globalThis.navigator?.platform ?? '') ? 'File Explorer' : 'Finder';
   let unmount;
 
   function destroy() {
@@ -77,7 +78,7 @@
         if (!response.ok) throw new Error(`File opener returned HTTP ${response.status}`);
         const result = await response.json();
         if (result.guarded && mode === 'open') {
-          feedback.title = 'Revealed in Finder for safety';
+          feedback.title = `Revealed in ${fileManager} for safety`;
         }
       } catch (error) {
         if (!inFlight.signal.aborted) {
@@ -129,7 +130,7 @@
         actions.append(button);
       }
       if (hasLine) addButton('↗', 'Open in default app', 'open');
-      addButton('📂', 'Reveal in Finder', 'reveal');
+      addButton('📂', `Reveal in ${fileManager}`, 'reveal');
 
       function intercept(event) {
         const control = event.target.closest?.('button, input, select, textarea, [contenteditable="true"]');

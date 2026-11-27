@@ -1,16 +1,22 @@
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { access, readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { isAbsolute, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { startFileOpenerServer } from './file-opener-server.mjs';
 import { buildStudioBundle, buildTeardownScript, studioSessionId } from './payload-builder.mjs';
 
 const APP = '/Applications/Antigravity.app';
+const windows = process.platform === 'win32';
 const DEFAULT_PORT = 9222;
-const DISCOVERY_FILE = join(homedir(), 'Library/Application Support/Antigravity/DevToolsActivePort');
+const roaming = process.env.APPDATA || join(homedir(), 'AppData', 'Roaming');
+const local = process.env.LOCALAPPDATA || join(homedir(), 'AppData', 'Local');
+const discoveryFiles = (windows
+  ? [join(roaming, 'Antigravity'), join(local, 'Antigravity')]
+  : [join(homedir(), 'Library', 'Application Support', 'Antigravity')]
+).map((directory) => join(directory, 'DevToolsActivePort'));
 const run = promisify(execFile);
 const help = `Usage: node src/studio-launcher.mjs [--launch | --attach | --restore] [--port=PORT]
 
@@ -56,9 +62,12 @@ function getPage(target, port) {
 async function discover(port, signal) {
   const ports = [port ?? DEFAULT_PORT];
   if (port === undefined) {
-    const activePort = Number((await readFile(DISCOVERY_FILE, 'utf8').catch(() => '')).split('\n')[0]);
-    if (Number.isInteger(activePort) && activePort > 0 && activePort <= 65535 && !ports.includes(activePort)) {
-      ports.push(activePort);
+    const contents = await Promise.all(discoveryFiles.map((file) => readFile(file, 'utf8').catch(() => '')));
+    for (const content of contents) {
+      const activePort = Number(content.split('\n', 1)[0]);
+      if (Number.isInteger(activePort) && activePort > 0 && activePort <= 65535 && !ports.includes(activePort)) {
+        ports.push(activePort);
+      }
     }
   }
   const results = await Promise.all(ports.map(async (candidate) => {
@@ -146,6 +155,36 @@ function evaluate(page, expressions, signal) {
   });
 }
 
+async function launchAntigravity(port, signal) {
+  const args = ['--remote-debugging-address=127.0.0.1', `--remote-debugging-port=${port}`];
+  if (process.platform === 'darwin') {
+    await run('/usr/bin/open', ['-a', APP, '--args', ...args], { signal });
+    return;
+  }
+  if (!windows) throw new Error('--launch requires macOS or Windows.');
+  const override = process.env.AGY_ANTIGRAVITY_EXE;
+  const candidates = override ? [override] : [
+    join(local, 'Programs', 'Antigravity', 'Antigravity.exe'),
+    join(local, 'Programs', 'Google', 'Antigravity', 'Antigravity.exe'),
+    join(local, 'Antigravity', 'Antigravity.exe'),
+    ...[process.env.ProgramW6432, process.env.ProgramFiles, process.env['ProgramFiles(x86)']]
+      .filter(Boolean)
+      .flatMap((dir) => [join(dir, 'Antigravity', 'Antigravity.exe'), join(dir, 'Google', 'Antigravity', 'Antigravity.exe')]),
+  ];
+  for (const candidate of new Set(candidates)) {
+    if (!isAbsolute(candidate) || !await access(candidate).then(() => true, () => false)) continue;
+    signal.throwIfAborted();
+    const child = spawn(candidate, args, { stdio: 'ignore', detached: true, windowsHide: true });
+    await new Promise((resolve, reject) => {
+      child.once('spawn', resolve);
+      child.once('error', reject);
+    });
+    child.unref();
+    return;
+  }
+  throw new Error('Antigravity.exe was not found. Install Antigravity or set AGY_ANTIGRAVITY_EXE to its full path.');
+}
+
 async function runStudio({ mode, port }, signal) {
   const opener = mode === 'restore' ? null
     : await startFileOpenerServer({ token: randomBytes(32).toString('hex') });
@@ -153,10 +192,7 @@ async function runStudio({ mode, port }, signal) {
     let cdp = await discover(port, signal);
     signal.throwIfAborted();
     if (mode === 'launch' && !cdp) {
-      if (process.platform !== 'darwin') throw new Error('--launch requires macOS.');
-      const launchPort = port ?? DEFAULT_PORT;
-      await run('/usr/bin/open', ['-a', APP, '--args',
-        '--remote-debugging-address=127.0.0.1', `--remote-debugging-port=${launchPort}`], { signal });
+      await launchAntigravity(port ?? DEFAULT_PORT, signal);
     }
 
     const deadline = Date.now() + (mode === 'launch' ? 30000 : 3000);
@@ -165,6 +201,7 @@ async function runStudio({ mode, port }, signal) {
       cdp = await discover(port, signal);
     }
     signal.throwIfAborted();
+    if (mode === 'restore' && !cdp?.pages.length && process.env.AGY_STUDIO_UNINSTALL === '1') return;
     if (!cdp?.pages.length) {
       throw new Error('No Antigravity CDP page found. If Antigravity is open without CDP, quit it normally and retry with --launch.');
     }
@@ -211,6 +248,10 @@ if (process.argv.slice(2).some((arg) => arg === '--help' || arg === '-h')) {
 } else {
   const controller = new AbortController();
   const stop = () => controller.abort();
+  const stopFile = windows && process.env.AGY_STUDIO_STOP_FILE;
+  const stopPoll = stopFile && setInterval(() => {
+    void access(stopFile).then(stop, () => {});
+  }, 250).unref();
   process.on('SIGINT', stop);
   process.on('SIGTERM', stop);
   try {
@@ -222,6 +263,7 @@ if (process.argv.slice(2).some((arg) => arg === '--help' || arg === '-h')) {
       process.exitCode = 1;
     }
   } finally {
+    clearInterval(stopPoll);
     process.off('SIGINT', stop);
     process.off('SIGTERM', stop);
   }

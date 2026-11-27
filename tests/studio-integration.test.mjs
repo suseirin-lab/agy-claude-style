@@ -136,8 +136,13 @@ test('Studio sends a Bearer token to the loopback file opener', async (t) => {
     body: JSON.stringify({ path: fileURLToPath(import.meta.url), mode: 'reveal' }),
   });
   assert.equal(response.status, 200);
-  assert.equal(calls[0][0], '/usr/bin/open');
-  assert.equal(calls[0][1][0], '-R');
+  if (process.platform === 'win32') {
+    assert.match(calls[0][0], /\\explorer\.exe$/i);
+    assert.deepEqual(calls[0][1], ['/select,"' + fileURLToPath(import.meta.url) + '"']);
+  } else {
+    assert.equal(calls[0][0], '/usr/bin/open');
+    assert.equal(calls[0][1][0], '-R');
+  }
 });
 
 test('launcher help exits successfully and documents the three modes', () => {

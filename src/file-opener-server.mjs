@@ -3,41 +3,81 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import fs from 'node:fs';
 import { createServer } from 'node:http';
 import { homedir } from 'node:os';
-import { extname, isAbsolute, join, resolve } from 'node:path';
+import { posix, win32 } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 
 const loopback = '127.0.0.1';
-const fontPaths = ['Library/Fonts', 'Downloads'].map(
-  (dir) => join(homedir(), dir, 'AnthropicSerifWebText-Multilingual.ttf'),
-);
 const maxBodyBytes = 64 * 1024;
 const guardedExtensions = new Set([
   '.sh', '.command', '.zsh', '.bash', '.app', '.pkg', '.dmg',
   '.workflow', '.scpt', '.applescript', '.exe', '.bat', '.cmd',
 ]);
+const windowsGuardedExtensions = new Set([
+  '.msi', '.ps1', '.vbs', '.js', '.jse', '.wsf', '.scr', '.com', '.lnk',
+  '.cpl', '.hta', '.msp', '.pif', '.url', '.vb', '.vbe', '.ws', '.wsh', '.msc',
+  '.reg', '.sct', '.application', '.appref-ms', '.inf',
+]);
 const run = promisify(execFile);
 const digest = (value) => createHash('sha256').update(value).digest();
 
-function resolveTarget(input) {
+function getFontPaths(windows) {
+  const filename = 'AnthropicSerifWebText-Multilingual.ttf';
+  if (!windows) return ['Library/Fonts', 'Downloads'].map((dir) => posix.join(homedir(), dir, filename));
+  const local = process.env.LOCALAPPDATA || win32.join(homedir(), 'AppData', 'Local');
+  const system = process.env.SystemRoot || process.env.WINDIR || 'C:\\Windows';
+  return [
+    win32.join(local, 'Microsoft', 'Windows', 'Fonts', filename),
+    win32.join(system, 'Fonts', filename),
+    win32.join(homedir(), 'Downloads', filename),
+  ];
+}
+
+function resolveTarget(input, windows) {
   if (typeof input !== 'string' || input.includes('\0')) {
     throw new TypeError('Expected a local file URL or absolute path');
   }
   const path = /^file:\/\//i.test(input)
-    ? fileURLToPath(new URL(input))
+    ? fileURLToPath(new URL(input), { windows })
     : input.split(/[?#]/, 1)[0];
-  if (!isAbsolute(path) || path.includes('\0')) {
+  const paths = windows ? win32 : posix;
+  if (!paths.isAbsolute(path) || path.includes('\0')) {
     throw new TypeError('Expected a local file URL or absolute path');
   }
-  return resolve(path);
+  if (windows && (!/^[a-z]:[\\/]/i.test(path)
+    || /[<>:"|?*\x00-\x1f]/.test(path.slice(2))
+    || path.slice(3).split(/[\\/]/).some((part) =>
+      (part !== '.' && part !== '..' && /[. ]$/.test(part))
+      || /^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³]) *(?:\.|$)/i.test(part)))) {
+    throw new TypeError('Expected a local Windows drive path');
+  }
+  return paths.resolve(path);
 }
 
-function isGuarded(path, realPath, stats) {
+function isGuarded(path, realPath, stats, windows) {
   return [path, realPath].some((name) => {
-    const extension = extname(name).toLowerCase();
-    return guardedExtensions.has(extension)
-      || (!extension && stats.isFile() && Boolean(stats.mode & 0o111));
+    const extension = (windows ? win32 : posix).extname(name).toLowerCase();
+    return guardedExtensions.has(extension) || (windows && windowsGuardedExtensions.has(extension))
+      || (!extension && stats.isFile() && (windows || Boolean(stats.mode & 0o111)));
   });
+}
+
+async function openWindows(runner, action, target) {
+  const system = process.env.SystemRoot || process.env.WINDIR || 'C:\\Windows';
+  const options = { windowsHide: true, windowsVerbatimArguments: true };
+  if (action === 'reveal') {
+    try {
+      await runner(win32.join(system, 'explorer.exe'), ['/select,"' + target + '"'], options);
+    } catch (error) {
+      // Explorer can return 1 after handing off to the existing desktop process.
+      if (error.code !== 1 || !fs.existsSync(target)) throw error;
+    }
+    return;
+  }
+  // Delayed expansion keeps path characters out of cmd's command parsing.
+  return runner(win32.join(system, 'System32', 'cmd.exe'),
+    ['/d', '/s', '/e:on', '/v:on', '/c', '"start "" "!AGY_FILE_OPENER_TARGET!" "'],
+    { ...options, env: { ...process.env, AGY_FILE_OPENER_TARGET: target } });
 }
 
 function readJson(request) {
@@ -69,6 +109,7 @@ export function createFileOpenerServer({
   port = Number(process.env.AGY_FILE_OPENER_PORT ?? 0),
   token = process.env.AGY_FILE_OPENER_TOKEN ?? randomBytes(32).toString('hex'),
   runner = run,
+  platform = process.platform,
 } = {}) {
   if (host !== loopback) throw new TypeError('Host must be 127.0.0.1');
   if (!Number.isInteger(port) || port < 0 || port > 65535) {
@@ -76,6 +117,8 @@ export function createFileOpenerServer({
   }
   if (typeof token !== 'string' || !token) throw new TypeError('Token must be a nonempty string');
 
+  const windows = platform === 'win32';
+  const fontPaths = getFontPaths(windows);
   const tokenDigest = digest(token);
   const server = createServer(async (request, response) => {
     response.setHeader('Access-Control-Allow-Origin', '*');
@@ -140,7 +183,7 @@ export function createFileOpenerServer({
     let mode;
     try {
       const body = await readJson(request);
-      target = resolveTarget(body?.path);
+      target = resolveTarget(body?.path, windows);
       mode = body.mode === undefined ? 'open' : body.mode;
       if (mode !== 'open' && mode !== 'reveal') throw new TypeError('Invalid mode');
     } catch (error) {
@@ -150,11 +193,12 @@ export function createFileOpenerServer({
     if (!fs.existsSync(target)) return json(404, { ok: false, error: 'Path not found' });
 
     try {
-      const realPath = fs.realpathSync(target);
+      const realPath = windows ? fs.realpathSync.native(target) : fs.realpathSync(target);
       const stats = fs.statSync(realPath);
-      const guarded = isGuarded(target, realPath, stats);
+      const guarded = isGuarded(target, realPath, stats, windows);
       const action = guarded ? 'reveal' : mode;
-      await runner('/usr/bin/open', action === 'reveal' ? ['-R', target] : [target]);
+      if (windows) await openWindows(runner, action, target);
+      else await runner('/usr/bin/open', action === 'reveal' ? ['-R', target] : [target]);
       return json(200, { ok: true, guarded, action, path: target });
     } catch (error) {
       if (error.code === 'ENOENT' && !fs.existsSync(target)) {

@@ -7,7 +7,8 @@
     "start:file-opener": "node src/file-opener-server.mjs",
     "start": "node src/studio-launcher.mjs --launch",
     "attach": "node src/studio-launcher.mjs --attach",
-    "restore": "node src/studio-launcher.mjs --restore"
+    "restore": "node src/studio-launcher.mjs --restore",
+    "build:win": "node scripts/build-windows.mjs"
   },
   "engines": {
     "node": ">=22"

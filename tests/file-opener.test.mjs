@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { homedir } from 'node:os';
+import { posix, win32 } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
@@ -9,7 +9,7 @@ import { startFileOpenerServer } from '../src/file-opener-server.mjs';
 
 test('loopback file opener', async (t) => {
   const token = 'test-token';
-  const fixturePath = (name) => join(tmpdir(), 'virtual-agy-test-fixtures', name);
+  const fixturePath = (name) => posix.join('/virtual-agy-test-fixtures', name);
   const document = fixturePath('带 空格的文件#1.txt');
   const fixtureModes = new Map([
     [document, 0o644],
@@ -32,6 +32,7 @@ test('loopback file opener', async (t) => {
   const { server, baseUrl } = await startFileOpenerServer({
     token,
     port: 0,
+    platform: 'darwin',
     runner: async (command, args) => calls.push([command, args]),
   });
   t.after(() => new Promise((resolve, reject) => {
@@ -54,7 +55,7 @@ test('loopback file opener', async (t) => {
     assert.deepEqual(calls.splice(0), [['/usr/bin/open', args]]);
   }
 
-  const documentUrl = pathToFileURL(document).href;
+  const documentUrl = pathToFileURL(document, { windows: false }).href;
 
   await t.test('handles CORS preflight without a token', async () => {
     const response = await fetch(`${baseUrl}/open`, { method: 'OPTIONS' });
@@ -106,10 +107,10 @@ test('loopback file opener', async (t) => {
 
 test('serves the local font only to authenticated GET requests', async (t) => {
   const token = 'font-test-token';
-  const { baseUrl, close } = await startFileOpenerServer({ port: 0, token });
+  const { baseUrl, close } = await startFileOpenerServer({ port: 0, token, platform: 'darwin' });
   t.after(close);
   const paths = ['Library/Fonts', 'Downloads'].map(
-    (dir) => join(homedir(), dir, 'AnthropicSerifWebText-Multilingual.ttf'),
+    (dir) => posix.join(homedir(), dir, 'AnthropicSerifWebText-Multilingual.ttf'),
   );
   const font = Buffer.from([0, 1, 0, 0]);
   const available = new Set(paths);
@@ -311,4 +312,94 @@ test('enhances Antigravity file mentions and restores native clicks on destroy',
   assert.equal(nativeClicks, 2);
   click(plainActions.children[0]);
   assert.equal(requests.length, 4);
+});
+
+test('Windows file opener decodes drive paths and reveals executable files', async (t) => {
+  const token = 'windows-test-token';
+  const document = 'C:\\Users\\Example\\带 空格 & %TEMP% !文件#1.txt';
+  const calls = [];
+  t.mock.method(fs, 'existsSync', () => true);
+  t.mock.method(fs.realpathSync, 'native', (path) =>
+    path.endsWith('alias.txt') ? 'C:\\Temp\\installer.MSI' : path);
+  t.mock.method(fs, 'statSync', () => ({ isFile: () => true, mode: 0o666 }));
+  const { baseUrl, close } = await startFileOpenerServer({
+    platform: 'win32',
+    port: 0,
+    token,
+    runner: async (...args) => {
+      calls.push(args);
+      if (win32.basename(args[0]) === 'explorer.exe') {
+        throw Object.assign(new Error('Explorer delegated to the desktop'), { code: 1 });
+      }
+    },
+  });
+  t.after(close);
+
+  function post(path, mode) {
+    return fetch(baseUrl + '/open', {
+      method: 'POST',
+      headers: { 'X-AGY-Token': token },
+      body: JSON.stringify({ path, mode }),
+    });
+  }
+
+  const url = pathToFileURL(document, { windows: true }).href + '?view=editor#L10-L20';
+  const opened = await post(url);
+  assert.equal(opened.status, 200);
+  assert.deepEqual(await opened.json(), { ok: true, guarded: false, action: 'open', path: document });
+  const [command, args, options] = calls.shift();
+  assert.equal(win32.basename(command), 'cmd.exe');
+  assert.deepEqual(args, ['/d', '/s', '/e:on', '/v:on', '/c', '"start "" "!AGY_FILE_OPENER_TARGET!" "']);
+  assert.equal(options.env.AGY_FILE_OPENER_TARGET, document);
+  assert.equal(options.windowsVerbatimArguments, true);
+  assert.equal(options.windowsHide, true);
+
+  for (const extension of ['EXE', 'msi', 'ps1', 'vbs', 'js', 'jse', 'wsf', 'scr', 'com', 'lnk', 'bat', 'cmd']) {
+    const path = 'C:\\Temp\\test.' + extension;
+    const response = await post(path);
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { ok: true, guarded: true, action: 'reveal', path });
+    const [explorer, explorerArgs] = calls.shift();
+    assert.equal(win32.basename(explorer), 'explorer.exe');
+    assert.deepEqual(explorerArgs, ['/select,"' + path + '"']);
+  }
+
+  for (const [path, mode, guarded] of [
+    ['C:\\Temp\\alias.txt', 'open', true],
+    [document, 'reveal', false],
+  ]) {
+    const response = await post(path === document ? url : path, mode);
+    assert.deepEqual(await response.json(), { ok: true, guarded, action: 'reveal', path });
+    assert.deepEqual(calls.shift()[1], ['/select,"' + path + '"']);
+  }
+
+  for (const path of ['file://server/share/file.txt', 'C:\\Temp\\run.exe. ', 'C:\\Temp\\note.txt:run.exe',
+    'file:///C:/Temp/bad%22.txt', 'C:\\Temp\\NUL.txt', 'C:relative.txt']) {
+    const response = await post(path);
+    assert.equal(response.status, 400, path);
+    await response.body.cancel();
+  }
+  assert.deepEqual(calls, []);
+});
+
+test('Windows font lookup checks user fonts, system fonts and Downloads in order', async (t) => {
+  const filename = 'AnthropicSerifWebText-Multilingual.ttf';
+  const paths = [
+    win32.join(process.env.LOCALAPPDATA || win32.join(homedir(), 'AppData', 'Local'), 'Microsoft', 'Windows', 'Fonts', filename),
+    win32.join(process.env.SystemRoot || process.env.WINDIR || 'C:\\Windows', 'Fonts', filename),
+    win32.join(homedir(), 'Downloads', filename),
+  ];
+  const font = Buffer.from([0, 1, 0, 0]);
+  const read = t.mock.method(fs.promises, 'readFile', async (path) => {
+    if (path === paths[2]) return font;
+    throw Object.assign(new Error('File not found'), { code: 'ENOENT' });
+  });
+  const { baseUrl, close } = await startFileOpenerServer({ platform: 'win32', port: 0, token: 'font-token' });
+  t.after(close);
+  const response = await fetch(baseUrl + '/fonts/anthropic-serif.ttf', {
+    headers: { 'X-AGY-Token': 'font-token' },
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(Buffer.from(await response.arrayBuffer()), font);
+  assert.deepEqual(read.mock.calls.map(({ arguments: args }) => args[0]), paths);
 });
